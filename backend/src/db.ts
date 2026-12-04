@@ -339,6 +339,21 @@ const MIGRACIONES: (() => Promise<void>)[] = [
       await q('UPDATE boxes SET items = $2, foto = $3 WHERE id = $1', [c.box, JSON.stringify(c.items), c.foto]);
     }
   },
+  // 23: la Bienvenida vuelve a llevar zapatitos en lugar del peine (fotos nuevas rosa, celeste y beige). La especial Manolito sigue con peine
+  async () => {
+    if (!await q1("SELECT 1 FROM boxes WHERE id = 'bienvenida'")) return;
+    await q("DELETE FROM box_productos WHERE box_id = 'bienvenida' AND producto_id = 'peine'");
+    await q("INSERT INTO box_productos (box_id, producto_id) VALUES ('bienvenida', 'zapatitos') ON CONFLICT DO NOTHING");
+    await q("UPDATE boxes SET items = $1, foto = 'box-bienvenida-zapatitos.jpg' WHERE id = 'bienvenida'",
+      [JSON.stringify(['Manta de muselina', 'Zapatitos tejidos', 'Trapito de apego', 'Portachupete personalizado'])]);
+  },
+  // 24: color blanco: el babero suma beige y blanco ("Armá tu box") y la Mini box suma blanco (su babero va del color de la box)
+  async () => {
+    const sumar = (tabla: string, id: string, colores: string[]) => q(`UPDATE ${tabla} SET colores = colores || (
+      SELECT COALESCE(jsonb_agg(c), '[]') FROM jsonb_array_elements_text($2::jsonb) c WHERE NOT colores ? c) WHERE id = $1`, [id, JSON.stringify(colores)]);
+    await sumar('productos', 'babero', ['Beige', 'Blanco']);
+    await sumar('boxes', 'mini-box', ['Blanco']);
+  },
 ];
 
 // Crea las tablas, aplica migraciones y carga el catálogo inicial si la base está vacía.

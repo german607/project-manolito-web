@@ -182,9 +182,9 @@ test('boxes: hay que elegir uno de sus colores', async () => {
   assert.equal(c.lineas[0].color, 'Verde', 'la Mini box sí, y el color queda en el pedido');
 });
 
-test('baberos: el de la box va del color de la box; suelto ("Armá tu box") en rosa, celeste o verde', async () => {
+test('baberos: el de la box va del color de la box; suelto ("Armá tu box") en rosa, celeste, verde, beige o blanco', async () => {
   const porta = { tipo: 'producto' as const, id: 'porta', armado: 'b1', nombreBebe: 'Ema', modelo: 'Silicona N° 1' };
-  await assert.rejects(cotizar([{ tipo: 'producto', id: 'babero', armado: 'b1', color: 'Beige' }, porta]), /no disponible/);
+  await assert.rejects(cotizar([{ tipo: 'producto', id: 'babero', armado: 'b1', color: 'Estampada' }, porta]), /no disponible/);
   const c = await cotizar([{ tipo: 'box', id: 'mini-box', modelo: 'Silicona N° 1', color: 'Beige', nombreBebe: 'Ema' }, { tipo: 'producto', id: 'babero', armado: 'b1', color: 'Verde' }, porta]);
   assert.equal(c.lineas[0].color, 'Beige');
   assert.equal(c.lineas[1].color, 'Verde');
@@ -279,9 +279,9 @@ test('retiro → "pronto para retirar" con la dirección de Ajustes; interior �
   }
 });
 
-test('la Bienvenida y la especial Manolito traen el peine de bamboo (volvió el stock)', async () => {
+test('la Bienvenida trae zapatitos y la especial Manolito el peine de bamboo', async () => {
   const ids = async (box: string) => (await boxes.una(box))!.componentes.map(c => c.id).sort();
-  assert.deepEqual(await ids('bienvenida'), ['manta', 'peine', 'porta', 'trapito']);
+  assert.deepEqual(await ids('bienvenida'), ['manta', 'porta', 'trapito', 'zapatitos']);
   assert.deepEqual(await ids('especial-manolito'), ['babero', 'conejo', 'manta', 'peine', 'porta', 'zapatitos'], 'el conejo lleva su stock');
   assert.ok((await boxes.una('especial-manolito'))!.items.includes('Cepillo y peine de madera'));
   // Con el conejo en 0 la especial Manolito queda agotada; no se vende suelto (está inactivo)
@@ -289,4 +289,12 @@ test('la Bienvenida y la especial Manolito traen el peine de bamboo (volvió el 
   assert.equal((await boxes.una('especial-manolito'))!.agotada, true);
   await setStock(['conejo'], 0, false);
   assert.equal((await productos.uno('conejo'))!.activo, false);
+});
+
+test('color blanco: la Mini box viene en blanco y el babero suma beige y blanco', async () => {
+  await setStock(['babero', 'manta'], 0, false);
+  assert.ok((await boxes.una('mini-box'))!.colores!.includes('Blanco'));
+  assert.deepEqual((await productos.uno('babero'))!.colores, ['Rosa', 'Celeste', 'Verde', 'Beige', 'Blanco']);
+  await assert.doesNotReject(cotizar([{ tipo: 'box', id: 'mini-box', color: 'Blanco', nombreBebe: 'Ema', modelo: 'Silicona N° 1' }]));
+  await assert.doesNotReject(cotizar([{ tipo: 'producto', id: 'babero', color: 'Beige', armado: 'w' }, { tipo: 'producto', id: 'manta', color: 'Beige', armado: 'w' }]));
 });

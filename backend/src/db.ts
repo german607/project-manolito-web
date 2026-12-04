@@ -326,6 +326,19 @@ const MIGRACIONES: (() => Promise<void>)[] = [
       await q(`INSERT INTO box_productos (box_id, producto_id) VALUES ('especial-manolito', 'conejo') ON CONFLICT DO NOTHING`);
     }
   },
+  // 22: vuelve el peine de bamboo: la Bienvenida y la especial Manolito vuelven a lo original (deshace la 19), con sus fotos por color
+  async () => {
+    const cambios = [
+      { box: 'bienvenida', sale: 'zapatitos', foto: 'box-bienvenida.jpg', items: ['Manta de muselina', 'Set de peine', 'Trapito de apego', 'Portachupete personalizado'] },
+      { box: 'especial-manolito', sale: 'sonajero', foto: 'box-especial-manolito.jpg', items: ['Manta de muselina', 'Babero de algodón', 'Zapatitos tejidos', 'Cepillo y peine de madera', 'Conejo de peluche', 'Portachupete personalizado'] },
+    ];
+    for (const c of cambios) {
+      if (!await q1('SELECT 1 FROM boxes WHERE id = $1', [c.box])) continue;
+      await q('DELETE FROM box_productos WHERE box_id = $1 AND producto_id = $2', [c.box, c.sale]);
+      await q("INSERT INTO box_productos (box_id, producto_id) VALUES ($1, 'peine') ON CONFLICT DO NOTHING", [c.box]);
+      await q('UPDATE boxes SET items = $2, foto = $3 WHERE id = $1', [c.box, JSON.stringify(c.items), c.foto]);
+    }
+  },
 ];
 
 // Crea las tablas, aplica migraciones y carga el catálogo inicial si la base está vacía.

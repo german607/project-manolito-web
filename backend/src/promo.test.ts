@@ -51,13 +51,13 @@ test('stock por color: el producto y las boxes que lo traen no se venden en ese 
   assert.equal((await patch('/productos/zapatitos', { stockColores: { Violeta: 1 } })).status, 400, 'un color que el producto no tiene');
 
   // Las boxes con zapatitos pierden el celeste; las que no los traen, no
-  assert.ok((await boxes.una('bienvenida'))!.coloresSinStock.includes('Celeste'));
+  assert.ok((await boxes.una('pequeno-tesoro'))!.coloresSinStock.includes('Celeste'));
   assert.deepEqual((await boxes.una('esencial'))!.coloresSinStock, []);
-  assert.equal((await boxes.una('bienvenida'))!.agotada, false, 'quedan otros colores');
+  assert.equal((await boxes.una('pequeno-tesoro'))!.agotada, false, 'quedan otros colores');
 
   const pedir = (items: unknown[]) => calcular(PedidoInput.parse({ cliente: { nombre: 'Ana', telefono: '099123456', email: 'ana@test.com' }, entrega: 'pickup', pago: 'transferencia', items }), productos.uno, boxes.una);
-  const box = (color: string) => ({ tipo: 'box', id: 'bienvenida', color, nombreBebe: 'Ema', modelo: 'Silicona N° 1' });
-  await assert.rejects(pedir([box('Celeste')]), /Bienvenida en celeste está sin stock/);
+  const box = (color: string) => ({ tipo: 'box', id: 'pequeno-tesoro', color, nombreBebe: 'Ema', modelo: 'Silicona N° 1' });
+  await assert.rejects(pedir([box('Celeste')]), /Pequeño tesoro en celeste está sin stock/);
   await assert.doesNotReject(pedir([box('Rosa')]));
   await assert.rejects(pedir([{ tipo: 'producto', id: 'zapatitos', color: 'Celeste', armado: 'a' }, { tipo: 'producto', id: 'babero', color: 'Rosa', armado: 'a' }]), /Zapatitos tejidos en celeste/);
 
@@ -71,7 +71,7 @@ test('stock por color: el producto y las boxes que lo traen no se venden en ese 
 
   // Sin ningún color: la box queda agotada
   await patch('/productos/zapatitos', { stockColores: { Rosa: 0, Celeste: 0, Beige: 0 } });
-  assert.equal((await boxes.una('bienvenida'))!.agotada, true);
+  assert.equal((await boxes.una('pequeno-tesoro'))!.agotada, true);
   await patch('/productos/zapatitos', { stockColores: null });
   const h = await q("SELECT count(*)::int AS n FROM historial WHERE entidad = 'producto' AND entidad_id = 'zapatitos'");
   await patch('/productos/zapatitos', { stockColores: null });

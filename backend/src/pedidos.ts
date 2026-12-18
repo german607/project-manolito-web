@@ -371,9 +371,9 @@ export const insertar = (input: PedidoInput, c: Awaited<ReturnType<typeof calcul
 
 // Admin → Pedidos → "Nuevo pedido" / "Editar": pedidos que llegaron por otro lado (Instagram, WhatsApp…).
 // Mismas reglas y precios que la web (calcular). No manda mails ni vence solo: se coordina por donde llegó.
-// Editar solo los cargados a mano: devuelve el stock y el cupón de antes y descuenta los nuevos
+// Editar solo los cargados a mano: devuelve el stock y el cupón de antes y descuenta los nuevos.
+// El admin puede cargar un armado de un solo producto (en la web el mínimo es MIN_ARMADO)
 export async function guardarPedidoAdmin(input: PedidoAdmin, autor: string, id?: number) {
-  if (armadosIncompletos(input.items).size) throw new HttpError(400, AVISO_ARMADO);
   return tx(async () => {
     const antes = id ? await buscarPedido(id, true) : undefined;
     if (id && !antes) throw new HttpError(404, 'Pedido no encontrado');
@@ -452,10 +452,14 @@ export const pedidosRouter = Router();
 // Cotiza el carrito sin crear el pedido. Cada ítem se valida por separado para poder marcar
 // cuál falla (sin stock, desactivado...) sin perder el resto del carrito.
 pedidosRouter.post('/carrito', async (req, res) => {
-  const { items, pago, cupon } = CarritoInput.parse(req.body);
+  res.json(await cotizarCarrito(CarritoInput.parse(req.body)));
+});
+
+// minArmado = false: el admin puede cargar un armado de un solo producto (pedidos manuales)
+export async function cotizarCarrito({ items, pago, cupon }: z.infer<typeof CarritoInput>, minArmado = true) {
   const lineas: (Linea & { i: number; foto: string | null })[] = [];
   const avisos: { i: number; nombre?: string; error: string }[] = [];
-  const incompletos = armadosIncompletos(items);
+  const incompletos = minArmado ? armadosIncompletos(items) : new Set<string>();
   for (const [i, it] of items.entries()) {
     const item = it.tipo === 'box' ? await boxes.una(it.id) : await productos.uno(it.id);
     try {
@@ -472,8 +476,8 @@ pedidosRouter.post('/carrito', async (req, res) => {
     try { ({ descuento } = await aplicarCupon(cupon, subtotal)); } catch (e) { if (!(e instanceof HttpError)) throw e; cuponError = e.message; }
   }
   const rmp = await leerRecargoMp();
-  res.json({ lineas, avisos, ...totales(subtotal, descuento, pago, porcentajeMp(rmp)), recargoMp: rmp.activo ? rmp.porcentaje : 0, cupon: cupon && !cuponError ? cupon.trim().toUpperCase() : undefined, cuponError, mercadopago: !!process.env.MP_ACCESS_TOKEN, mpPublicKey: process.env.MP_PUBLIC_KEY ?? null });
-});
+  return { lineas, avisos, ...totales(subtotal, descuento, pago, porcentajeMp(rmp)), recargoMp: rmp.activo ? rmp.porcentaje : 0, cupon: cupon && !cuponError ? cupon.trim().toUpperCase() : undefined, cuponError, mercadopago: !!process.env.MP_ACCESS_TOKEN, mpPublicKey: process.env.MP_PUBLIC_KEY ?? null };
+}
 
 pedidosRouter.post('/pedidos', async (req, res) => {
   const input = PedidoInput.parse(req.body);

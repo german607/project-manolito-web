@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { q, q1, tx, productos, boxes, registrar, diferencias } from './db.js';
 import { HttpError } from './errores.js';
-import { ESTADOS, VENDIDOS, PedidoAdmin, guardarPedidoAdmin, cambiarEstado, reclamarComprobante, RecargoMp, leerRecargoMp, guardarRecargoMp, Retiro, leerRetiro, guardarRetiro } from './pedidos.js';
+import { ESTADOS, VENDIDOS, PedidoAdmin, guardarPedidoAdmin, cotizarCarrito, CarritoInput, cambiarEstado, reclamarComprobante, RecargoMp, leerRecargoMp, guardarRecargoMp, Retiro, leerRetiro, guardarRetiro } from './pedidos.js';
 import { HOY_UY, ZONA_UY } from './publico.js';
 import { soloAdmin } from './auth.js';
 import { guardarImagen, leerPrivado } from './imagenes.js';
@@ -326,7 +326,10 @@ adminRouter.get('/pedidos', async (req, res) => {
   res.json(filas.map(({ token_pago: _t, ...p }) => p));
 });
 
-// Pedidos cargados a mano (Instagram, WhatsApp…): crear y editar
+// Pedidos cargados a mano (Instagram, WhatsApp…): crear, editar y cotizar (sin el mínimo de productos por armado)
+adminRouter.post('/cotizar', async (req, res) => {
+  res.json(await cotizarCarrito(CarritoInput.parse(req.body), false));
+});
 adminRouter.post('/pedidos', async (req, res) => {
   const id = await guardarPedidoAdmin(PedidoAdmin.parse(req.body), res.locals.usuario.email);
   res.status(201).json({ id });

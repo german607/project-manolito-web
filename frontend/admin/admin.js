@@ -423,9 +423,7 @@ function cotizarPedido() {
     const { items, linea } = itemsDe(), f = fp();
     if (!items.length) { $('#fpTotal').textContent = ''; return; }
     try {
-      const r = await fetch('/api/carrito', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items, pago: f.pago.value, cupon: f.cupon.value || undefined }) });
-      const c = await r.json();
-      if (!r.ok) throw new Error(c.error || 'No se pudo calcular el precio');
+      const c = await api('/cotizar', { method: 'POST', body: { items, pago: f.pago.value, cupon: f.cupon.value || undefined } }); // sin mínimo de productos por armado
       document.querySelectorAll('.fp-aviso').forEach(a => (a.textContent = ''));
       c.avisos.forEach(a => { const el = $('#fpAviso-' + linea[a.i]); if (el) el.textContent += (el.textContent ? ' · ' : '') + a.error; });
       $('#fpTotal').textContent = `Total: ${plata(c.total)}` + (c.descuento ? ` (descuento ${plata(c.descuento)})` : '') +

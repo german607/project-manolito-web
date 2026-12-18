@@ -5,7 +5,7 @@ import express from 'express';
 import type { AddressInfo } from 'node:net';
 import { adminRouter } from './admin.js';
 import { manejarErrores } from './errores.js';
-import { calcular, insertar, buscarPedido, vencerPedidos, PedidoInput } from './pedidos.js';
+import { calcular, insertar, buscarPedido, vencerPedidos, armadosIncompletos, PedidoInput } from './pedidos.js';
 import { productos, boxes, q } from './db.js';
 
 async function api(metodo: string, ruta: string, body?: unknown) {
@@ -21,6 +21,12 @@ async function api(metodo: string, ruta: string, body?: unknown) {
     return { status: r.status, d: await r.json() as any };
   } finally { srv.close(); }
 }
+// Lo mismo que hace POST /api/pedidos de la web antes de guardar (el mínimo de productos por armado)
+const guardarWeb = async (items: unknown[]) => {
+  const input = PedidoInput.parse({ cliente: { nombre: 'Ana', telefono: '099123456', email: 'ana@test.com' }, entrega: 'pickup', pago: 'transferencia', items });
+  if (armadosIncompletos(input.items).size) throw new Error('Cada armado de "Armá tu box" necesita al menos 2 productos distintos');
+  return insertar(input, await calcular(input, productos.uno, boxes.una));
+};
 const stock = async (id: string) => (await productos.uno(id))!.stock;
 const BOX = { tipo: 'box', id: 'esencial', color: 'Rosa', nombreBebe: 'Ema', modelo: 'Silicona N° 1' };
 const ARMADO = [{ tipo: 'producto', id: 'babero', color: 'Rosa', armado: 'a1' }, { tipo: 'producto', id: 'manta', color: 'Beige', armado: 'a1' }];
@@ -52,8 +58,14 @@ test('pedido cargado en el admin: box, armado y portachupete; sin mails, no venc
     assert.equal(conPorta.status, 201);
     assert.equal((await buscarPedido(conPorta.d.id))!.items.find(l => l.id === 'porta')!.modelo, 'Madera N° 2');
 
-    // Mismas reglas que la web
-    assert.equal((await api('POST', '/pedidos', { cliente: { nombre: 'Xx' }, entrega: 'pickup', pago: 'transferencia', items: [ARMADO[0]] })).status, 400, 'armado de 1 producto');
+    // El admin puede cargar un armado de un solo producto (en la web el mínimo es 2) y el total lo incluye
+    const uno = await api('POST', '/pedidos', { cliente: { nombre: 'Xx' }, entrega: 'pickup', pago: 'transferencia', items: [ARMADO[1]] });
+    assert.equal(uno.status, 201, 'armado de 1 producto');
+    const cot = await api('POST', '/cotizar', { items: [ARMADO[1]], pago: 'transferencia' });
+    assert.deepEqual([cot.d.avisos.length, cot.d.total > 0], [0, true]);
+    await assert.rejects(guardarWeb([ARMADO[1]]), /al menos 2 productos/, 'en la web sigue el mínimo');
+    // Las demás reglas sí son las de la web
+    assert.equal((await api('POST', '/pedidos', { cliente: { nombre: 'Xx' }, entrega: 'pickup', pago: 'transferencia', items: [{ ...ARMADO[0], color: 'Violeta' }] })).status, 400, 'color inexistente');
 
     // Editar: sale el armado, queda la box y el portachupete; el stock vuelve
     const e = await api('PUT', `/pedidos/${p.id}`, { cliente: { nombre: 'Clienta de Instagram', telefono: '099123456' }, entrega: 'interior', envio: 'agencia',

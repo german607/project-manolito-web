@@ -693,3 +693,16 @@
   @media (max-width:370px){
     .brand-name{display:none;}
   }
+
+  /* Aviso de fiestas (main.js): ventana al entrar */
+  dialog.aviso-navidad{margin:auto;border:0;padding:0;border-radius:24px;background:var(--cream);width:min(420px,calc(100vw - 32px));overflow:hidden;box-shadow:0 24px 60px rgba(63,58,52,.3);color:var(--ink);}
+  dialog.aviso-navidad::backdrop{background:rgba(63,58,52,.45);}
+  .aviso-navidad .an-dibujo{background:var(--green-pale);display:flex;justify-content:center;padding:22px 16px 10px;border-bottom:3px dashed var(--green);}
+  .aviso-navidad .an-dibujo svg{max-width:100%;height:auto;}
+  .aviso-navidad .an-texto{padding:20px 24px 24px;text-align:center;}
+  .aviso-navidad h2{font-size:1.45rem;margin:0 0 10px;}
+  .aviso-navidad p{margin:0 0 10px;line-height:1.5;color:var(--ink-soft);}
+  .aviso-navidad p b{color:var(--green-deep);}
+  .aviso-navidad .an-ok{margin-top:8px;width:100%;background:var(--green-deep);}
+  .aviso-navidad .an-ok:focus-visible,.aviso-navidad .an-cerrar:focus-visible{outline:3px solid var(--green);outline-offset:3px;}
+  .aviso-navidad .an-cerrar{position:absolute;top:10px;right:12px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.85);font-size:1.4rem;line-height:1;color:var(--ink);cursor:pointer;}

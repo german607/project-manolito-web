@@ -296,3 +296,37 @@ document.querySelectorAll('.porta-slider').forEach(function(s){
   })});
   document.head.appendChild(ld);
 })();
+
+// Aviso de fiestas (solo en el inicio): los pedidos de ahora ya no llegan para Navidad. Se ve una vez por navegador (al cerrarlo no vuelve)
+// y se apaga solo después del 25/12 (hora de Uruguay). Para sacarlo antes: borrar este bloque.
+(function(){
+  var KEY='manolito-aviso-navidad-2026';
+  var hoy=new Date().toLocaleDateString('en-CA',{timeZone:'America/Montevideo'});
+  if(!/^\/(index\.html)?$/.test(location.pathname)) return; // solo en el inicio
+  if(hoy>'2026-12-25'||!window.HTMLDialogElement) return;
+  try{if(localStorage.getItem(KEY))return;}catch(e){}
+  var d=document.createElement('dialog'); d.className='aviso-navidad'; d.setAttribute('aria-labelledby','avisoNavTit');
+  d.innerHTML=
+    '<button type="button" class="an-cerrar" aria-label="Cerrar aviso">&times;</button>'+
+    '<div class="an-dibujo" aria-hidden="true"><svg viewBox="0 0 220 120" width="220" height="120">'+
+      '<g fill="#F0C46A"><circle cx="30" cy="28" r="3"/><circle cx="190" cy="22" r="2.5"/><circle cx="176" cy="96" r="2"/><circle cx="44" cy="92" r="2"/></g>'+
+      '<path d="M88 104 L110 22 L132 104 Z" fill="#B8CDAC"/><path d="M95 78 L110 40 L125 78 Z" fill="#9FBD92"/>'+
+      '<rect x="105" y="104" width="10" height="10" rx="2" fill="#C9A27E"/>'+
+      '<path d="M110 12 l3 7 7 .6-5.4 4.6 1.7 7-6.3-3.8-6.3 3.8 1.7-7-5.4-4.6 7-.6z" fill="#F0C46A"/>'+
+      '<g fill="#C97D8D"><circle cx="104" cy="62" r="3.2"/><circle cx="118" cy="82" r="3.2"/><circle cx="100" cy="92" r="3.2"/></g><circle cx="116" cy="52" r="2.6" fill="#A9C2DE"/>'+
+      '<rect x="140" y="76" width="40" height="34" rx="5" fill="#EAB3BE"/><rect x="156" y="76" width="8" height="34" fill="#C97D8D"/>'+
+      '<path d="M160 76c-10-12-22-6-12 0M160 76c10-12 22-6 12 0" fill="none" stroke="#C97D8D" stroke-width="4" stroke-linecap="round"/>'+
+      '<rect x="44" y="84" width="30" height="26" rx="4" fill="#A9C2DE"/><rect x="56" y="84" width="6" height="26" fill="#FFFBF3"/>'+
+    '</svg></div>'+
+    '<div class="an-texto"><h2 id="avisoNavTit">Un aviso para las fiestas</h2>'+
+    '<p>Los pedidos que hagas a partir de ahora <b>ya no llegan antes de Navidad</b>. 🎄</p>'+
+    '<p>Igual los preparamos con el mismo cariño de siempre, para que lleguen después de las fiestas.</p>'+
+    '<button type="button" class="btn btn-green an-ok" autofocus>Entendido</button></div>';
+  document.body.appendChild(d);
+  function cerrar(){try{localStorage.setItem(KEY,'1');}catch(e){} d.close();}
+  d.querySelector('.an-ok').addEventListener('click',cerrar);
+  d.querySelector('.an-cerrar').addEventListener('click',cerrar);
+  d.addEventListener('click',function(e){if(e.target===d)cerrar();}); // tocando afuera
+  d.addEventListener('cancel',function(){try{localStorage.setItem(KEY,'1');}catch(e){}}); // tecla Esc
+  setTimeout(function(){d.showModal();},600);
+})();
